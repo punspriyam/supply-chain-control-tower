@@ -51,7 +51,7 @@ Specific problems targeted by this dashboard:
 - Severity levels: 🔴 Critical / ⚠️ Warning / ℹ️ Info
 - Each alert states the industry problem it represents
 
-### 5. 📈 Demand vs Supply (30-Day)
+### 5. Demand vs Supply (30-Day)
 - Line chart with MAPE-based forecast accuracy
 - Shows demand-supply gap (Bullwhip Effect visualization)
 
