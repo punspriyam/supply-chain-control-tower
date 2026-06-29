@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SCCT — Supply Chain Control Tower | Real-Time Operations Dashboard</title>
+  <meta name="description" content="Supply Chain Control Tower — real-time visibility across inventory, suppliers, orders and logistics KPIs. Solves India's ₹14 lakh crore logistics inefficiency problem."/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-title">Supply Chain Control Tower</div>
+        <div class="logo-sub">Real-Time Operations Intelligence · India Logistics</div>
+      </div>
+    </div>
+  </div>
+  <div class="header-center">
+    <div class="header-kpis">
+      <div class="hkpi"><span class="hkpi-label">Orders Today</span><span class="hkpi-val green" id="hOrders">—</span></div>
+      <div class="hkpi-sep"></div>
+      <div class="hkpi"><span class="hkpi-label">Fulfillment</span><span class="hkpi-val" id="hFulfill">—</span></div>
+      <div class="hkpi-sep"></div>
+      <div class="hkpi"><span class="hkpi-label">OTIF Score</span><span class="hkpi-val" id="hOTIF">—</span></div>
+      <div class="hkpi-sep"></div>
+      <div class="hkpi"><span class="hkpi-label">Active Alerts</span><span class="hkpi-val red" id="hAlerts">—</span></div>
+      <div class="hkpi-sep"></div>
+      <div class="hkpi"><span class="hkpi-label">Cost/Order</span><span class="hkpi-val amber" id="hCost">—</span></div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-indicator"><span class="live-dot"></span><span>LIVE</span></div>
+    <div class="header-clock" id="headerClock">--:--:--</div>
+  </div>
+</header>
+
+<div class="problem-banner">
+  <div class="pb-inner">
+    <span class="pb-label">⚠️ Real Industry Problem</span>
+    <span class="pb-text" id="problemText">India's logistics cost = 14% of GDP vs 8% in developed nations — ₹14 lakh crore lost annually to supply chain inefficiency. OTIF failures, demand-supply mismatch &amp; supplier risk cost Indian companies 6–9% of revenue.</span>
+  </div>
+</div>
+
+<main class="dashboard-grid">
+
+  <!-- ROW 1: KPI Cards -->
+  <section class="kpi-row">
+    <div class="kpi-card">
+      <div class="kc-icon orders"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></div>
+      <div class="kc-body">
+        <div class="kc-label">Total Orders (Today)</div>
+        <div class="kc-value" id="kc1Val">—</div>
+        <div class="kc-trend up" id="kc1Trend">Loading…</div>
+      </div>
+      <canvas class="sparkline" id="spark1" width="70" height="28"></canvas>
+    </div>
+    <div class="kpi-card">
+      <div class="kc-icon fulfill"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div>
+      <div class="kc-body">
+        <div class="kc-label">Fulfillment Rate</div>
+        <div class="kc-value" id="kc2Val">—</div>
+        <div class="kc-trend" id="kc2Trend">Target: 98%</div>
+      </div>
+      <canvas class="sparkline" id="spark2" width="70" height="28"></canvas>
+    </div>
+    <div class="kpi-card">
+      <div class="kc-icon otif"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+      <div class="kc-body">
+        <div class="kc-label">OTIF Score</div>
+        <div class="kc-value" id="kc3Val">—</div>
+        <div class="kc-trend" id="kc3Trend">On-Time In-Full</div>
+      </div>
+      <canvas class="sparkline" id="spark3" width="70" height="28"></canvas>
+    </div>
+    <div class="kpi-card">
+      <div class="kc-icon inv"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+      <div class="kc-body">
+        <div class="kc-label">Inventory Turnover</div>
+        <div class="kc-value" id="kc4Val">—</div>
+        <div class="kc-trend" id="kc4Trend">Industry avg: 8×</div>
+      </div>
+      <canvas class="sparkline" id="spark4" width="70" height="28"></canvas>
+    </div>
+    <div class="kpi-card">
+      <div class="kc-icon cost"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div>
+      <div class="kc-body">
+        <div class="kc-label">Logistics Cost/Order</div>
+        <div class="kc-value" id="kc5Val">—</div>
+        <div class="kc-trend" id="kc5Trend">Target: &lt;₹85</div>
+      </div>
+      <canvas class="sparkline" id="spark5" width="70" height="28"></canvas>
+    </div>
+    <div class="kpi-card">
+      <div class="kc-icon returns"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg></div>
+      <div class="kc-body">
+        <div class="kc-label">Return Rate</div>
+        <div class="kc-value" id="kc6Val">—</div>
+        <div class="kc-trend" id="kc6Trend">Industry avg: 12%</div>
+      </div>
+      <canvas class="sparkline" id="spark6" width="70" height="28"></canvas>
+    </div>
+  </section>
+
+  <!-- ROW 2: Map + Pipeline + Alerts -->
+  <section class="row2">
+    <div class="panel map-panel">
+      <div class="panel-header">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+        Supply Network Map — India
+        <span class="panel-badge" id="mapBadge">0 Nodes</span>
+        <div class="panel-header-right">
+          <button class="mini-btn active" id="fAll" onclick="setMapFilter('all',this)">All</button>
+          <button class="mini-btn" id="fSup" onclick="setMapFilter('supplier',this)">Suppliers</button>
+          <button class="mini-btn" id="fWh" onclick="setMapFilter('warehouse',this)">Warehouses</button>
+        </div>
+      </div>
+      <div id="scMap"></div>
+    </div>
+
+    <div class="panel order-panel">
+      <div class="panel-header">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Live Order Pipeline
+        <span class="panel-badge live-badge">LIVE</span>
+      </div>
+      <div class="pipeline-stages">
+        <div class="stage"><div class="stage-label">📋 Placed</div><div class="stage-bar"><div class="stage-fill placed" id="stagePlaced"></div></div><div class="stage-count" id="cntPlaced">0</div></div>
+        <div class="stage"><div class="stage-label">📦 Processing</div><div class="stage-bar"><div class="stage-fill processing" id="stageProcessing"></div></div><div class="stage-count" id="cntProcessing">0</div></div>
+        <div class="stage"><div class="stage-label">🚛 Shipped</div><div class="stage-bar"><div class="stage-fill shipped" id="stageShipped"></div></div><div class="stage-count" id="cntShipped">0</div></div>
+        <div class="stage"><div class="stage-label">✅ Delivered</div><div class="stage-bar"><div class="stage-fill delivered" id="stageDelivered"></div></div><div class="stage-count" id="cntDelivered">0</div></div>
+        <div class="stage"><div class="stage-label">❌ Failed</div><div class="stage-bar"><div class="stage-fill failed" id="stageFailed"></div></div><div class="stage-count" id="cntFailed">0</div></div>
+      </div>
+      <div class="feed-label">Recent Orders</div>
+      <div class="order-feed" id="orderFeed"></div>
+    </div>
+
+    <div class="panel alert-panel">
+      <div class="panel-header">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        Alert Center
+        <span class="panel-badge alert-badge" id="alertCount">0</span>
+      </div>
+      <div class="alert-feed" id="alertFeed">
+        <div class="alert-empty">Monitoring — no active alerts</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROW 3: Charts -->
+  <section class="row3">
+    <div class="panel chart-panel">
+      <div class="panel-header">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Demand vs Supply (30-Day)
+        <span class="forecast-acc" id="forecastAcc">Accuracy: —</span>
+      </div>
+      <canvas id="demandChart"></canvas>
+    </div>
+    <div class="panel chart-panel">
+      <div class="panel-header">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+        Logistics Cost Breakdown (₹/order)
+      </div>
+      <canvas id="costChart"></canvas>
+    </div>
+    <div class="panel chart-panel">
+      <div class="panel-header">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        OTIF Trend (12 Weeks)
+        <span class="bench-tag">Benchmark: 95%</span>
+      </div>
+      <canvas id="otifChart"></canvas>
+    </div>
+  </section>
+
+  <!-- ROW 4: Supplier Scorecard + Inventory -->
+  <section class="row4">
+    <div class="panel supplier-panel">
+      <div class="panel-header">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+        Supplier Performance Scorecard
+        <span class="panel-badge">12 Suppliers</span>
+        <div class="panel-header-right">
+          <button class="mini-btn active" onclick="sortSuppliers('score',this)">Score</button>
+          <button class="mini-btn" onclick="sortSuppliers('otif',this)">OTIF</button>
+          <button class="mini-btn" onclick="sortSuppliers('risk',this)">Risk</button>
+        </div>
+      </div>
+      <div class="sup-wrap">
+        <table class="sup-table">
+          <thead><tr><th>Supplier</th><th>Category</th><th>OTIF%</th><th>Quality%</th><th>Lead Time</th><th>Score</th><th>Risk</th><th>●</th></tr></thead>
+          <tbody id="supBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel inv-panel">
+      <div class="panel-header">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+        Inventory Health Monitor
+        <div class="inv-leg">
+          <span class="ild overstock"></span>Overstock
+          <span class="ild healthy"></span>Healthy
+          <span class="ild atrisk"></span>At-Risk
+          <span class="ild stockout"></span>Stockout
+        </div>
+      </div>
+      <div class="inv-grid" id="invGrid"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="insight-bar">
+  <span class="insight-icon">💡</span>
+  <span id="insightText">Loading supply chain intelligence…</span>
+</footer>
+
+<script src="dashboard.js"></script>
+<script src="charts.js"></script>
+</body>
+</html>
